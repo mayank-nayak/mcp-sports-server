@@ -3,5 +3,6 @@ dist/
 sports.db
 sports.db-shm
 sports.db-wal
+nbaallelo.csv
 *.log
 .DS_Store

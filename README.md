@@ -1,8 +1,13 @@
 # Sports-Stats MCP Server
 
 A [Model Context Protocol](https://modelcontextprotocol.io) server that exposes a
-read-only SQLite basketball-stats database to LLM clients (Claude Desktop, etc.),
-enabling safe natural-language querying of the data.
+read-only SQLite database of **real NBA game data** to LLM clients (Claude Desktop,
+etc.), enabling safe natural-language querying of the data.
+
+The dataset is FiveThirtyEight's historical
+[NBA Elo dataset](https://github.com/fivethirtyeight/data/tree/master/nba-elo):
+**63,157 games across 69 seasons (1947–2015)**. `npm run seed` downloads it and
+loads it into a clean relational schema.
 
 ## What it does
 
@@ -24,13 +29,14 @@ As a second line of defense, the database itself is opened in `readonly` mode.
 
 ## Data model
 
-A small 2024-25 season dataset (4 teams, 12 players, 6 games, 36 stat lines):
+Two tables derived from the source dataset (the raw CSV stores two rows per game —
+one per team — which the seed collapses into one clean row per game):
 
 ```
-teams(id, name, city, conference)
-players(id, name, team_id → teams, position)
-games(id, season, game_date, home_team_id → teams, away_team_id → teams, home_score, away_score)
-player_stats(id, player_id → players, game_id → games, points, assists, rebounds)
+teams(id, franchise)                          -- e.g. ('LAL', 'Lakers')
+games(id, season, game_date, is_playoffs, neutral,
+      home_team_id → teams, away_team_id → teams,
+      home_score, away_score)
 ```
 
 ## Setup
@@ -38,7 +44,7 @@ player_stats(id, player_id → players, game_id → games, points, assists, rebo
 ```bash
 npm install
 npm run build      # compile TypeScript -> dist/
-npm run seed       # create and populate sports.db
+npm run seed       # download the real dataset + populate sports.db (~18 MB download, cached)
 ```
 
 ## Use with Claude Desktop
@@ -60,9 +66,10 @@ then restart Claude Desktop:
 
 You'll see a tools icon appear. Now ask natural-language questions:
 
-- "Who are the top 3 scorers across all games?"
-- "Which team has the best win-loss record this season?"
-- "What's Liam O'Brien's average assists per game?"
+- "Which franchise won the most games in the 1996 season?"
+- "Show the 5 highest-scoring games of all time."
+- "What's the Lakers' all-time playoff win percentage?"
+- "Which team had the biggest average margin of victory in the 1980s?"
 
 Claude will call `list_schema`, then write and run a `SELECT` via `run_query`.
 

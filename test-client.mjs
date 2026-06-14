@@ -19,16 +19,18 @@ console.log("\nSCHEMA (first 200 chars):\n" + schema.content[0].text.slice(0, 20
 const top = await client.callTool({
   name: "run_query",
   arguments: {
-    sql: `SELECT p.name, SUM(s.points) AS total_points
-          FROM player_stats s JOIN players p ON p.id = s.player_id
-          GROUP BY p.id ORDER BY total_points DESC LIMIT 3`,
+    sql: `SELECT t.franchise, COUNT(*) AS wins
+          FROM games g JOIN teams t
+            ON t.id = CASE WHEN g.home_score > g.away_score THEN g.home_team_id ELSE g.away_team_id END
+          WHERE g.season = 1996
+          GROUP BY t.id ORDER BY wins DESC LIMIT 3`,
   },
 });
-console.log("\nTOP SCORERS:\n" + top.content[0].text);
+console.log("\nMOST WINS, 1996 SEASON:\n" + top.content[0].text);
 
 const blocked = await client.callTool({
   name: "run_query",
-  arguments: { sql: "DELETE FROM players" },
+  arguments: { sql: "DELETE FROM games" },
 });
 console.log("\nGUARD TEST (DELETE):", blocked.isError ? "BLOCKED -> " + blocked.content[0].text : "NOT BLOCKED (bad!)");
 
